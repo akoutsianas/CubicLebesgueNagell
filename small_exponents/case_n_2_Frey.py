@@ -19,10 +19,11 @@ curve of any pair (x, y) mod l.  For each newform we print its q-expansion
 and the primes l that eliminate it.  If every newform is eliminated, there is
 no solution with k >= 7 in the residue class.
 
-The only k <= 6 of the class (k0, or 6 when k0 = 0) is not covered by
-Proposition 3.1.  With ``--integral-points`` its solutions are also computed,
-from the integral points of the Mordell curve  Y^2 = X^3 +/- d^k;  by default
-no S-integral or integral points are computed.
+The exponents k <= 6 are not covered by Proposition 3.1.  With
+``--integral-points`` the solutions with 1 <= k <= 6 (``SMALL_KS``) are also
+computed, for each of these k whatever the classes k0, from the integral
+points of the Mordell curve  Y^2 = X^3 +/- d^k;  by default no S-integral or
+integral points are computed.
 
 The output is also saved in ``case_n_2_Frey.txt``, next to this file.
 
@@ -55,6 +56,10 @@ FREY_CURVE_DS = (70, 78)
 # The rational newforms of the levels of Proposition 3.1 are sieved with the
 # traces of Frobenius at the primes l <= ELL_BOUND not dividing 6d.
 ELL_BOUND = 100
+
+# The exponents not covered by Proposition 3.1; with --integral-points their
+# solutions are computed from the integral points of Y^2 = X^3 +/- d^k.
+SMALL_KS = range(1, 7)
 
 
 def _frey_conductors(d):
@@ -172,18 +177,15 @@ def _integral_solutions(d, sign, k):
     return sip._dedup(sols)
 
 
-def report(d, sign, k0s, ell_bound=None, integral_points=False):
+def report(d, sign, k0s, ell_bound=None):
     r"""
     Print the comparison of the traces of Frobenius of Section 3.1.2 for
     x^3 + sign*d^k = y^2 (sign = +1: plus case, sign = -1: minus case) with
     k >= 7, for every residue class k0 = k mod 6 in ``k0s``, with the primes
-    l <= ``ell_bound`` (``ELL_BOUND`` by default).  If ``integral_points``,
-    also print the solutions with the only k <= 6 of the class
-    (:func:`_integral_solutions`).
+    l <= ``ell_bound`` (``ELL_BOUND`` by default).
 
-    Return a dictionary ``k0 -> (left, sols)``, where ``left`` are the labels
-    of the newforms not eliminated and ``sols`` the solutions with k <= 6
-    (``None`` if they were not computed or the computation failed).
+    Return a dictionary ``k0 -> left``, where ``left`` are the labels of the
+    newforms not eliminated.
     """
     case = sip._case(sign)
     levels = _frey_conductors(d)
@@ -202,49 +204,74 @@ def report(d, sign, k0s, ell_bound=None, integral_points=False):
         else:
             print(f"    result: all {len(results)} newforms eliminated, no solution "
                   f"with k >= 7, k = {k0} (mod 6)")
-        sols = None
-        if integral_points:
-            k = k0 if k0 > 0 else 6
-            try:
-                sols = _integral_solutions(d, sign, k)
-                print(f"    k = {k} (integral points of Y^2 = X^3 {'+' if sign == 1 else '-'} "
-                      f"{d}^{k}): {sols}")
-            except Exception as exc:
-                print(f"    k = {k}: FAILED ({exc})")
-        out[k0] = (left, sols)
+        out[k0] = left
+    return out
+
+
+def small_k_report(d, sign, ks=None):
+    r"""
+    Print the solutions of x^3 + sign*d^k = y^2 (sign = +1: plus case,
+    sign = -1: minus case) for every exponent k in ``ks`` (``SMALL_KS``,
+    i.e. 1 <= k <= 6, by default), from the integral points of
+    Y^2 = X^3 + sign*d^k (:func:`_integral_solutions`).  A failure for one k
+    is printed and does not stop the others.
+
+    Return a dictionary ``k -> sols`` (``None`` if the computation failed).
+    """
+    if ks is None:
+        ks = SMALL_KS
+    print(f"d={d}, case={sip._case(sign)}, k = {', '.join(map(str, ks))}: integral points "
+          f"of Y^2 = X^3 {'+' if sign == 1 else '-'} {d}^k")
+    out = {}
+    for k in ks:
+        try:
+            out[k] = _integral_solutions(d, sign, k)
+            print(f"    k = {k}: {out[k]}")
+        except Exception as exc:
+            out[k] = None
+            print(f"    k = {k}: FAILED ({exc})")
     return out
 
 
 def main(ds=FREY_CURVE_DS, k0s=(5,), ell_bound=None, integral_points=False):
     r"""
-    Run :func:`report` for every d in ``ds``, both cases and the residue
+    For every d in ``ds`` and both cases, run :func:`report` for the residue
     classes ``k0s``, with the primes l <= ``ell_bound`` (``ELL_BOUND`` by
-    default), and the solutions with k <= 6 if ``integral_points``.  At the
-    end it prints the classes with newforms not eliminated and the list of
-    all the solutions (x, y, d, k) found from the integral points; the list
-    is ``[]`` if ``integral_points`` is false or there are none.  A solution
-    is in the minus case if x^3 - y^2 = d^k and in the plus case if
-    x^3 - y^2 = -d^k.  The output is also saved in ``case_n_2_Frey.txt``.
-    Return a dictionary
-    ``(d, case, k0) -> (left, sols)`` (see :func:`report`).
+    default), and, if ``integral_points``, :func:`small_k_report` for every
+    1 <= k <= 6, whatever ``k0s``.  At the end it prints the classes with
+    newforms not eliminated and the list of all the solutions (x, y, d, k)
+    found from the integral points; the list is ``[]`` if
+    ``integral_points`` is false or there are none.  A solution is in the
+    minus case if x^3 - y^2 = d^k and in the plus case if x^3 - y^2 = -d^k.
+    The output is also saved in ``case_n_2_Frey.txt``.
+
+    Return a pair of dictionaries ``(left, small_k)``: ``left`` maps
+    ``(d, case, k0)`` to the labels of the newforms not eliminated, and
+    ``small_k`` maps ``(d, case, k)`` to the solutions with that k (``None``
+    if the computation failed); ``small_k`` is empty if ``integral_points``
+    is false.
     """
     log_path = os.path.splitext(os.path.abspath(__file__))[0] + ".txt"
-    results = {}
+    left, small_k = {}, {}
     with open(log_path, "w") as log:
         with contextlib.redirect_stdout(sip._Tee(sys.stdout, log)):
             t0 = time.perf_counter()
             for d in ds:
                 for sign in (-1, +1):          # minus case, then plus case
-                    for k0, res in report(d, sign, k0s, ell_bound, integral_points).items():
-                        results[(d, sip._case(sign), k0)] = res
+                    case = sip._case(sign)
+                    for k0, labels in report(d, sign, k0s, ell_bound).items():
+                        left[(d, case, k0)] = labels
+                    if integral_points:
+                        for k, sols in small_k_report(d, sign).items():
+                            small_k[(d, case, k)] = sols
                     print()
-            open_classes = [key for key, (left, _) in results.items() if left]
+            open_classes = [key for key, labels in left.items() if labels]
             print("Residue classes (d, case, k0) with newforms not eliminated: "
                   f"{open_classes if open_classes else 'none'}")
-            sols = sip._dedup([s for _, found in results.values() if found for s in found])
+            sols = sip._dedup([s for found in small_k.values() if found for s in found])
             print(f"Solutions (x, y, d, k) from the integral points: {sols}")
             print(f"Real time: {time.perf_counter() - t0:.2f} s")
-    return results
+    return left, small_k
 
 
 if __name__ == "__main__":
@@ -255,7 +282,8 @@ if __name__ == "__main__":
     parser.add_argument("--ell-bound", type=int, default=None,
                         help=f"use the primes l <= ELL_BOUND (default: {ELL_BOUND})")
     parser.add_argument("--integral-points", action="store_true",
-                        help="also compute the solutions with the only k <= 6 of each class")
+                        help="also compute the solutions with 1 <= k <= 6 from the integral "
+                             "points of Y^2 = X^3 +/- d^k, for every such k whatever --k0")
     args = parser.parse_args()
     main(ds=args.d, k0s=args.k0, ell_bound=args.ell_bound,
          integral_points=args.integral_points)
