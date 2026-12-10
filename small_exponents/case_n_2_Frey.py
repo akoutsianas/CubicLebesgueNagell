@@ -219,8 +219,13 @@ def main(ds=FREY_CURVE_DS, k0s=(5,), ell_bound=None, integral_points=False):
     r"""
     Run :func:`report` for every d in ``ds``, both cases and the residue
     classes ``k0s``, with the primes l <= ``ell_bound`` (``ELL_BOUND`` by
-    default), and the solutions with k <= 6 if ``integral_points``.  The
-    output is also saved in ``case_n_2_Frey.txt``.  Return a dictionary
+    default), and the solutions with k <= 6 if ``integral_points``.  At the
+    end it prints the classes with newforms not eliminated and the list of
+    all the solutions (x, y, d, k) found from the integral points; the list
+    is ``[]`` if ``integral_points`` is false or there are none.  A solution
+    is in the minus case if x^3 - y^2 = d^k and in the plus case if
+    x^3 - y^2 = -d^k.  The output is also saved in ``case_n_2_Frey.txt``.
+    Return a dictionary
     ``(d, case, k0) -> (left, sols)`` (see :func:`report`).
     """
     log_path = os.path.splitext(os.path.abspath(__file__))[0] + ".txt"
@@ -236,6 +241,8 @@ def main(ds=FREY_CURVE_DS, k0s=(5,), ell_bound=None, integral_points=False):
             open_classes = [key for key, (left, _) in results.items() if left]
             print("Residue classes (d, case, k0) with newforms not eliminated: "
                   f"{open_classes if open_classes else 'none'}")
+            sols = sip._dedup([s for _, found in results.values() if found for s in found])
+            print(f"Solutions (x, y, d, k) from the integral points: {sols}")
             print(f"Real time: {time.perf_counter() - t0:.2f} s")
     return results
 
