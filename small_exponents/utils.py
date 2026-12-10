@@ -230,20 +230,22 @@ def s_integral_points(E, S, timeout=None):
     return pts, None, method
 
 
-def polynomial_not_perfect_powers_values(f, a, S=None, L=None, S_bound = 50, L_bound=1000):
+def polynomial_not_perfect_powers_values(f, a, S=None, L=None, S_bound=50, L_bound=1000):
     r"""
     Return ``True`` if the equation ``f(x) = a^n`` with ``n > 0`` has no
     integer solutions ``(x, n)``, and ``False`` if the method fails to prove
     the non-existence.
 
-    This implements Algorithm 1 from [8]
+    This implements Algorithm 1 of [10] (the numbering of the references of
+    the paper).
 
     INPUT:
 
     - ``f`` -- a univariate polynomial in ``ZZ[x]``.
     - ``a`` -- a positive integer with ``a > 1``.
     - ``S`` -- (optional) a list of positive integers coprime to ``a``.
-      If not given, the primes up to 100 which do not divide ``a`` are used.
+      If not given, the primes below ``S_bound`` which do not divide ``a``
+      are used.
     - ``L`` -- (optional) a list of integers ``l`` such that
       ``a^t == 1 (mod l)``, where ``t`` is computed from ``S``.  If not given,
       all integers ``2 <= l <= L_bound`` coprime to ``a`` satisfying the
