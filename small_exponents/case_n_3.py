@@ -29,7 +29,7 @@ gives a primitive pair :math:`(X, Y)`; we keep those for which
 The plus sign :math:`x^3 + d^k = y^3` is equivalent to the minus sign through
 Remark 1.2 (:math:`(x, y) \mapsto (-x, -y)`), so it is not treated separately.
 
-The script follows the structure of ``case_n_2.py``: failures of the
+The script follows the structure of ``case_n_2_S_integral_pts.py``: failures of the
 :math:`S`-integral-points computation are reported through
 :func:`_report_failure`, and :func:`main` can spread the work over several CPUs
 and reports both the wall-clock and the total CPU time.
